@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel Suite Demo</title>
+<style>
+body { font-family: Arial; margin: 20px; }
+h1 { text-align: center; }
+label { display: block; margin-top: 10px; }
+input, select { width: 200px; margin-top: 5px; }
+button { margin-top: 10px; padding: 5px 10px; }
+.results { margin-top: 20px; }
+.card { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<h1>Travel Suite Demo</h1>
+
+<h2>Flüge suchen</h2>
+<label>Abflug: <input id="flight-origin" placeholder="z.B. FRA"></label>
+<label>Ziel: <input id="flight-dest" placeholder="z.B. JFK"></label>
+<label>Abflugdatum: <input type="date" id="flight-dep"></label>
+<label>Rückflugdatum: <input type="date" id="flight-ret"></label>
+<label>Erwachsene: <input type="number" id="flight-adults" value="1" min="1"></label>
+<button onclick="searchFlights()">Flüge suchen</button>
+<div id="flights" class="results"></div>
+
+<h2>Hotels suchen</h2>
+<label>Stadt-Code: <input id="hotel-city" placeholder="z.B. NYC"></label>
+<label>Check-in: <input type="date" id="hotel-in"></label>
+<label>Check-out: <input type="date" id="hotel-out"></label>
+<label>Erwachsene: <input type="number" id="hotel-adults" value="1" min="1"></label>
+<button onclick="searchHotels()">Hotels suchen</button>
+<div id="hotels" class="results"></div>
+
+<script>
+async function searchFlights() {
+  const origin = document.getElementById('flight-origin').value;
+  const destination = document.getElementById('flight-dest').value;
+  const departureDate = document.getElementById('flight-dep').value;
+  const returnDate = document.getElementById('flight-ret').value;
+  const adults = document.getElementById('flight-adults').value || 1;
+
+  const res = await fetch('/api/flights/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ origin, destination, departureDate, returnDate, adults })
+  });
+  const data = await res.json();
+  const container = document.getElementById('flights');
+  container.innerHTML = '';
+  if(data.length === 0) container.innerHTML = '<p>Keine Flüge gefunden.</p>';
+  data.forEach(f => {
+    container.innerHTML += `<div class="card">
+      <b>${f.airline}</b> von ${f.origin} → ${f.destination}<br>
+      Cabin: ${f.cabin}, Dauer: ${f.durationH}h<br>
+      Preis: €${f.total}
+    </div>`;
+  });
+}
+
+async function searchHotels() {
+  const cityCode = document.getElementById('hotel-city').value;
+  const checkInDate = document.getElementById('hotel-in').value;
+  const checkOutDate = document.getElementById('hotel-out').value;
+  const adults = document.getElementById('hotel-adults').value || 1;
+
+  const res = await fetch('/api/hotels/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cityCode, checkInDate, checkOutDate, adults })
+  });
+  const data = await res.json();
+  const container = document.getElementById('hotels');
+  container.innerHTML = '';
+  if(data.length === 0) container.innerHTML = '<p>Keine Hotels gefunden.</p>';
+  data.forEach(h => {
+    container.innerHTML += `<div class="card">
+      <b>${h.name}</b> (${h.stars}⭐)<br>
+      Board: ${h.board}, Zimmer: ${h.roomType}<br>
+      Preis: €${h.total}
+    </div>`;
+  });
+}
+</script>
+</body>
+</html>
